@@ -1,0 +1,12 @@
+# Gemini API keys - ONE PER LINE. Lines starting with # are ignored.
+# Copy this file to  keys.txt  (git-ignored) and paste your real keys.
+#
+# The app rotates through every key x every model automatically, so each key
+# from a DIFFERENT Google project adds its own free daily quota.
+#
+# To add capacity (all free, no card):
+#   1. Go to https://aistudio.google.com/apikey
+#   2. "Create API key" -> "Create API key in NEW project"
+#   3. Paste the new key on its own line below. Repeat for more capacity.
+
+PASTE_YOUR_KEY_HERE

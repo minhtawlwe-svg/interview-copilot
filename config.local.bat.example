@@ -1,0 +1,16 @@
+@echo off
+REM ============================================================
+REM  LOCAL SECRETS  --  copy this file to  config.local.bat  and fill in.
+REM  config.local.bat is git-ignored, so your keys never get committed.
+REM  Both run.bat (direct/VPN) and run-relay.bat (relay) read from here.
+REM ============================================================
+
+REM --- Direct / VPN route: your Gemini API key (free: aistudio.google.com/apikey)
+REM     For more than one key, use keys.txt (one per line) instead.
+set GEMINI_API_KEY=PASTE_YOUR_GEMINI_KEY_HERE
+
+REM --- Relay route: your deployed Vercel relay (ends with /api/ask) ---
+set RELAY_URL=https://your-project.vercel.app/api/ask
+
+REM --- Relay route: shared secret -- MUST match RELAY_SECRET set in Vercel ---
+set RELAY_SECRET=PASTE_YOUR_RELAY_SECRET_HERE

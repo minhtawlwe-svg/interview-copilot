@@ -1,0 +1,21 @@
+[project]
+name = "interview-copilot"
+version = "1.0.0"
+description = "Real-time AI interview-prep coach (Gemini-powered): transcribes spoken answers, scores them, and shows a stronger model answer."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Min", email = "minhtawlwe@gmail.com" }]
+keywords = ["interview", "coaching", "gemini", "speech", "cybersecurity"]
+dependencies = [
+    "google-genai>=1.0.0",
+    "soundcard>=0.4.3",
+    "numpy>=1.24",
+    "customtkinter>=5.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

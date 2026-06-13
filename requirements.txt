@@ -1,0 +1,4 @@
+google-genai>=1.0.0
+soundcard>=0.4.3
+numpy>=1.24
+customtkinter>=5.2
