@@ -1,6 +1,7 @@
-# --- Secrets: NEVER commit these ---
+# --- Secrets / personal: NEVER commit these ---
 config.local.bat
 keys.txt
+profile.txt
 .env
 .env.*
 *.key
