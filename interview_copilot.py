@@ -40,6 +40,7 @@ import urllib.request
 import warnings
 import wave
 from contextlib import ExitStack
+from credential_security import load_api_keys, parse_keys, prompt_secret, validate_relay_url, relay_opener
 
 # BOTH mode reads two audio streams; soundcard warns about tiny buffer gaps.
 warnings.filterwarnings("ignore", message="data discontinuity in recording")
@@ -134,31 +135,10 @@ LANG_DIRECTIVE = {
 }
 
 def load_keys():
-    """Collect every Gemini API key from env vars + keys.txt (one per line).
-
-    Each free Google project key has its OWN daily quota, so multiple keys
-    multiply the free capacity. Order is preserved, duplicates removed.
-    """
-    keys = []
-    for var in ("GEMINI_API_KEYS", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
-        val = os.environ.get(var)
-        if val:
-            keys += re.split(r"[,\s]+", val.strip())
+    """Use process environment credentials; legacy plaintext files require opt-in."""
     kf = os.path.join(os.path.dirname(os.path.abspath(__file__)), "keys.txt")
-    if os.path.exists(kf):
-        with open(kf, encoding="utf-8") as f:
-            keys += [ln.strip() for ln in f
-                     if ln.strip() and not ln.strip().startswith("#")]
-    seen, out = set(), []
-    for k in keys:
-        if k and k != "PASTE_YOUR_KEY_HERE" and k not in seen:
-            seen.add(k)
-            out.append(k)
-    return out
+    return load_api_keys(keyfile=kf)
 
-
-API_KEYS = load_keys()
-API_KEY = API_KEYS[0] if API_KEYS else None     # used only for the "has key?" check
 
 # RELAY MODE (no VPN): point at a Vercel/Cloudflare relay that forwards to Gemini
 # from a non-blocked IP. When RELAY_URL is set the app talks ONLY to the relay -
@@ -166,6 +146,20 @@ API_KEY = API_KEYS[0] if API_KEYS else None     # used only for the "has key?" c
 RELAY_URL = os.environ.get("RELAY_URL", "").strip()
 RELAY_SECRET = os.environ.get("RELAY_SECRET", "").strip()
 USE_RELAY = bool(RELAY_URL)
+if USE_RELAY:
+    validate_relay_url(RELAY_URL)
+    if RELAY_SECRET == "PASTE_YOUR_RELAY_SECRET_HERE":
+        RELAY_SECRET = ""
+    if __name__ == "__main__" and not RELAY_SECRET:
+        RELAY_SECRET = prompt_secret("Relay secret (session only): ")
+        if not RELAY_SECRET:
+            sys.exit("Relay secret is required. Use a masked prompt or process environment.")
+    API_KEYS = []
+else:
+    API_KEYS = load_keys()
+    if __name__ == "__main__" and not API_KEYS:
+        API_KEYS = parse_keys([prompt_secret("Gemini API key(s), comma separated (session only): ")])
+API_KEY = API_KEYS[0] if API_KEYS else None  # used only for the "has key?" check
 
 # Direct-to-Google is geo-blocked in Myanmar -> route through Privoxy, which
 # forwards to your Shadowsocks SOCKS5 (forward-socks5 / 127.0.0.1:1080). With a
@@ -412,7 +406,7 @@ class Brain(threading.Thread):
                 self.ui_q.put(("status", "Quota reached"))
                 self.ui_q.put(("note",
                     "\n[!] Free quota reached on all keys/models "
-                    f"({self._wait_str()}). Add more keys to keys.txt.\n"
+                    f"({self._wait_str()}). Restart and enter an authorized key.\n"
                     "    Quota ကုန်သွားပါပြီ — keys.txt ထဲ key ထပ်ထည့်ပါ။\n"))
                 continue
 
@@ -454,7 +448,7 @@ class Brain(threading.Thread):
                     self._drain_input()
                     self.ui_q.put(("token",
                         f"\n[!] Free quota reached on all keys/models ({self._wait_str()}). "
-                        "Add more keys to keys.txt.\n    Quota ကုန်သွားပါပြီ။\n"))
+                        "Restart and enter an authorized key.\n    Quota ကုန်သွားပါပြီ။\n"))
                 self.ui_q.put(("done", ""))
                 self.status_cb("Listening...")
             finally:
@@ -472,13 +466,13 @@ class Brain(threading.Thread):
             "max_output_tokens": MAX_OUTPUT_TOKENS,
             "temperature": 0.4,
         }).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
-        if RELAY_SECRET:
-            headers["X-Relay-Secret"] = RELAY_SECRET
+        if not RELAY_SECRET:
+            raise RuntimeError("Relay secret is required")
+        headers = {"Content-Type": "application/json", "X-Relay-Secret": RELAY_SECRET}
         req = urllib.request.Request(RELAY_URL, data=body, method="POST",
                                      headers=headers)
         dec = codecs.getincrementaldecoder("utf-8")()   # Burmese is multibyte
-        with urllib.request.urlopen(req, timeout=90) as resp:
+        with relay_opener().open(req, timeout=90) as resp:
             while True:
                 chunk = resp.read(256)
                 if not chunk:

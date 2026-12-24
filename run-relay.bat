@@ -4,17 +4,16 @@ REM ============================================================
 REM  Interview Copilot launcher  --  RELAY route (no VPN!)
 REM  All Gemini traffic goes through your Vercel relay, which calls
 REM  Gemini from a US IP. No ExpressVPN, no Shadowsocks, no Privoxy.
-REM  Secrets (RELAY_URL / RELAY_SECRET) come from config.local.bat.
+REM  Set RELAY_URL via optional config.local.bat or process environment.
+REM  The Python app prompts with masked input if no secret is supplied.
 REM ============================================================
 
-if not exist "%~dp0config.local.bat" (
-    echo [!] Missing config.local.bat
-    echo     Copy config.local.bat.example to config.local.bat and fill in
-    echo     RELAY_URL and RELAY_SECRET first.
+if exist "%~dp0config.local.bat" call "%~dp0config.local.bat"
+if not defined RELAY_URL (
+    echo [!] Missing RELAY_URL. Copy config.local.bat.example to config.local.bat and set the HTTPS endpoint.
     pause
     exit /b 1
 )
-call "%~dp0config.local.bat"
 
 REM --- Relay route: no proxy, no local key needed ---
 set PROXY=

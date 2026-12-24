@@ -71,13 +71,11 @@ mic / speaker ──▶ Capturer (VAD, thread) ──queue──▶ Brain (Gemin
    ```
    pip install -r requirements.txt
    ```
-3. **Configure secrets** (never hardcoded — they live in a git-ignored file):
-   ```
-   copy config.local.bat.example config.local.bat
-   ```
-   Open `config.local.bat` and fill in either a Gemini key (direct route) or
-   your relay URL + secret (relay route). For several keys, also
-   `copy keys.txt.example keys.txt` and paste one key per line.
+3. Configure only non-secret settings: copy `config.local.bat.example` to
+   `config.local.bat` if using a relay and set its HTTPS URL. Launch from a
+   terminal or the batch file and type your key or relay secret at the masked
+   prompt. It stays in that process's memory; it is not written to a file. A
+   trusted secret manager may alternatively inject process environment variables.
 4. Get a **free** Gemini key: https://aistudio.google.com/apikey
 5. Launch:
    - **`run-relay.bat`** — recommended, no VPN. Talks to your Vercel relay.
@@ -87,9 +85,7 @@ mic / speaker ──▶ Capturer (VAD, thread) ──queue──▶ Brain (Gemin
 ### The relay (no-VPN route)
 
 The `/relay` companion is a Vercel Edge Function that proxies Gemini from a US
-IP, so the laptop needs no VPN. Keys live in Vercel env vars, never on disk.
-Deploy + endpoint details are in its own README. Set `RELAY_URL` /
-`RELAY_SECRET` in `config.local.bat` to point the app at it.
+IP, so the laptop needs no VPN. Configure the relay's server-side credentials securely. Set `RELAY_URL` in the local config and enter `RELAY_SECRET` at the masked prompt. The desktop client refuses non-HTTPS URLs and redirects. Use only a relay you personally trust; it receives your input and credentials.
 
 ---
 
@@ -130,11 +126,11 @@ parsing, audio mixing) — see `tests/`.
 
 ## Security / secrets
 
-- Secrets live only in `config.local.bat` and `keys.txt`, both git-ignored.
-  `.example` templates are committed; **real keys are never in the repo.**
-- The relay keeps Gemini keys in Vercel env vars and guards owner-mode requests
-  with `RELAY_SECRET`.
-- If a key is ever exposed, rotate it at https://aistudio.google.com/apikey.
+- Use the masked per-process prompt or process-local environment injected by a trusted secret manager. Do not put credentials in batch files or `keys.txt`.
+- Existing users: after confirming the new prompt works, remove real credentials from `config.local.bat` and `keys.txt` manually, and rotate keys that might have been exposed. If temporarily necessary, `ALLOW_PLAINTEXT_KEYS=1` enables reading a legacy keys file. The app does not delete private files or history automatically.
+- Git-ignore protects against accidental staging, not local access, backups, or previously committed secrets.
+- Relay requests must use HTTPS with a relay secret; redirects are rejected. The relay can see inputs including audio and candidate details. Use only a trusted relay, and obtain permission before recording others.
+- Do not enter sensitive personal information that is not necessary for a practice session.
 
 ## License
 
